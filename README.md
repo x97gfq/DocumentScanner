@@ -1,8 +1,12 @@
-# Document Scanner
+# Page Scanner
 
 A small self-hosted web app that turns a webcam (or document camera) into a page scanner.
-The browser streams frames to a Python backend that finds the page, crops and straightens it,
-runs OCR with Tesseract, and combines the pages into a single searchable PDF.
+Each page is saved as a numbered image at the camera's highest resolution. You can scan
+all the odd pages first, then turn the stack over and scan all the even pages.
+
+> The earlier version with auto-crop, OCR and combined PDF output is shelved in
+> [shelved/full-ocr/](shelved/full-ocr/). [shelved/README.md](shelved/README.md) lists what
+> was removed and how to bring it back.
 
 ## Quickstart
 
@@ -19,47 +23,33 @@ Open <http://localhost:8765> in your browser and allow camera access.
 > Use `localhost`, not your machine's IP address. Browsers only allow camera access on
 > `localhost` or over HTTPS.
 
-## Scanning a document
+## Scanning a double-sided document
 
 1. Pick a **Camera** and type a **Session** name (letters, digits, `-` and `_`). It becomes the folder name under `scans/`.
-2. Place a page under the camera. A green outline shows when the page is detected.
-3. Press **Scan now** (or <kbd>Space</kbd>), or press **Start timer** to scan automatically every few seconds while you flip pages.
-4. **Delete last page** removes a bad capture.
-5. Press **Finish** to combine all pages into one PDF (plus a `.txt` of the OCR text).
+2. Choose **Odd pages** and scan the front of each sheet by pressing <kbd>Space</kbd> (or clicking **Take picture**). Pages are numbered 1, 3, 5, …
+3. Choose **Even pages** and scan the back of each sheet. Pages are numbered 2, 4, 6, …
+   - If you turned the whole stack over, the last sheet's back comes first. Tick **Even pages in reverse order**: numbering then starts at the last odd page + 1 and counts down (… 6, 4, 2).
+4. **Delete last scan** removes the latest page and sets the number back so you can scan it again.
 
-Options:
+The **Next page number** box can be edited at any time. Scanning a number that is already saved replaces it.
+The **Saved pages** panel shows which numbers are saved, so any gaps are easy to spot.
 
-- **Auto-crop**: detect the page edges and straighten the page.
-- **OCR**: make the PDF searchable and save the text.
-- **Rotate saved page**: rotate each page before saving it.
-- **Beep**: play a sound on each capture.
+## Image quality
+
+- The app asks the camera for its largest resolution.
+- If the camera offers still photos larger than its video stream, the camera's own JPEG still is saved.
+- Otherwise the full-resolution video frame is saved as a lossless PNG.
+- The server saves the image bytes unchanged: no resizing, cropping or re-compression.
+
+The camera's resolution is shown under the preview.
 
 ## Output
 
-Files go to `./scans/<session>/`:
-
-| File | Contents |
-| --- | --- |
-| `page-0001.jpg` ... | Cropped page images |
-| `page-0001.pdf`, `page-0001.txt` | OCR output for each page |
-| `<session>.pdf` | All pages combined (created by **Finish**) |
-| `<session>.txt` | All OCR text combined |
-
-## Configuration
-
-Set these in [docker-compose.yml](docker-compose.yml):
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `OCR_LANG` | `eng` | Tesseract language(s), e.g. `eng+fra`. Add the matching `tesseract-ocr-<lang>` package to the [Dockerfile](Dockerfile). |
-| `PAGE_LONG_SIDE_IN` | `11` | Long side of the page in inches, used for the PDF page size (`11` = Letter, `11.7` = A4). |
-| `DATA_DIR` | `/data` | Where scans are stored inside the container. |
-
-The app listens on `127.0.0.1:8765`, so only the local machine can reach it. To change the port, edit `ports` in `docker-compose.yml`.
+Files go to `./scans/<session>/` as `pg1_<session>.png` (or `.jpg`), `pg2_<session>.png`, and so on.
 
 ## Running without Docker
 
-Needs Python 3.10+ and [Tesseract](https://github.com/tesseract-ocr/tesseract) on your `PATH`.
+Needs Python 3.10+.
 
 ```sh
 pip install -r requirements.txt

@@ -1,0 +1,12 @@
+services:
+  scanner:
+    build: .
+    # Only reachable from this PC. The browser needs "localhost" to allow camera access.
+    ports:
+      - "127.0.0.1:8765:8000"
+    volumes:
+      - ./scans:/data
+    environment:
+      OCR_LANG: eng            # e.g. "eng+fra" (also add tesseract-ocr-fra in the Dockerfile)
+      PAGE_LONG_SIDE_IN: "11"  # 11 = letter, 11.7 = A4; sets the PDF page size
+    restart: unless-stopped
